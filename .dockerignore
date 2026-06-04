@@ -1,0 +1,7 @@
+# Keep the build context (and image) small.
+data/raw/
+data/MOT16.zip
+output/
+*.pdf
+docs/
+.git/

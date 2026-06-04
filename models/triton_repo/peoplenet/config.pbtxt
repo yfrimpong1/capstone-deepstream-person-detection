@@ -1,0 +1,52 @@
+# =============================================================================
+# Step 7 — Triton model repository entry for PeopleNet.
+#
+# Triton model repository layout:
+#   models/triton_repo/
+#     peoplenet/
+#       config.pbtxt        <-- this file
+#       1/
+#         model.plan        <-- TensorRT engine (copied by scripts/run_triton.sh)
+#         labels.txt
+#
+# The TensorRT engine produced by scripts/convert_tensorrt.sh
+# (models/peoplenet.engine) is copied in as version 1/model.plan.
+#
+# Note: tensor names below match PeopleNet's DetectNet_v2 architecture. If
+# Triton reports a name mismatch on startup, run with
+# --strict-model-config=false (already set in docker-compose.yml) and let Triton
+# auto-complete the config from the engine, or copy the names it prints here.
+# =============================================================================
+
+name: "peoplenet"
+platform: "tensorrt_plan"
+max_batch_size: 1
+default_model_filename: "model.plan"
+
+input [
+  {
+    name: "input_1:0"
+    data_type: TYPE_FP32
+    dims: [ 3, 544, 960 ]
+  }
+]
+
+output [
+  {
+    name: "output_bbox/BiasAdd:0"
+    data_type: TYPE_FP32
+    dims: [ 12, 34, 60 ]
+  },
+  {
+    name: "output_cov/Sigmoid:0"
+    data_type: TYPE_FP32
+    dims: [ 3, 34, 60 ]
+  }
+]
+
+instance_group [
+  {
+    kind: KIND_GPU
+    count: 1
+  }
+]

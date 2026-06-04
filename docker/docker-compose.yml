@@ -1,0 +1,61 @@
+# =============================================================================
+# Step 7 — Triton-based deployment: inference separated from the pipeline.
+#
+# This brings up TWO services:
+#   * triton     — NVIDIA Triton Inference Server, serving PeopleNet from the
+#                  model repository in models/triton_repo/
+#   * deepstream — the DeepStream pipeline, running the Triton variant config
+#                  (nvinferserver) which calls Triton over gRPC.
+#
+# Run from the project root:
+#   docker compose -f docker/docker-compose.yml up --build
+#
+# The embedded-inference mode (no Triton) is the simpler default — see the
+# plain `docker run` command in docker/Dockerfile.
+# =============================================================================
+
+services:
+  triton:
+    image: nvcr.io/nvidia/tritonserver:24.03-py3
+    command: >
+      tritonserver
+      --model-repository=/models
+      --strict-model-config=false
+    volumes:
+      - ../models/triton_repo:/models
+    ports:
+      - "8000:8000"   # HTTP
+      - "8001:8001"   # gRPC
+      - "8002:8002"   # metrics
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "curl -sf localhost:8000/v2/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  deepstream:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: deepstream-person-ai
+    depends_on:
+      triton:
+        condition: service_healthy
+    # Override the default CMD to run the Triton (nvinferserver) variant.
+    command: ["deepstream-app", "-c", "deepstream_app_config_triton.txt"]
+    volumes:
+      - ../output:/opt/capstone/output
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

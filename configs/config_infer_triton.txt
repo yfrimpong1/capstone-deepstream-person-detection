@@ -1,0 +1,74 @@
+# =============================================================================
+# Step 7 — nvinferserver configuration (Triton variant).
+#
+# This is the Triton counterpart of config_infer_peoplenet.txt. Instead of
+# running the TensorRT engine in-process, nvinferserver forwards frames to a
+# Triton Inference Server over gRPC. Used by deepstream_app_config_triton.txt.
+#
+# The gRPC URL "triton:8001" is the service name from docker/docker-compose.yml.
+# =============================================================================
+
+infer_config {
+  unique_id: 1
+  gpu_ids: [0]
+  max_batch_size: 1
+
+  backend {
+    triton {
+      model_name: "peoplenet"
+      version: -1
+      grpc {
+        url: "triton:8001"
+        enable_cuda_buffer_sharing: false
+      }
+    }
+  }
+
+  # PeopleNet preprocessing: scale pixels to [0,1], no mean subtraction.
+  preprocess {
+    network_format: IMAGE_FORMAT_RGB
+    tensor_order: TENSOR_ORDER_LINEAR
+    maintain_aspect_ratio: 1
+    frame_scaling_hw: FRAME_SCALING_HW_DEFAULT
+    frame_scaling_filter: 1
+    normalize {
+      scale_factor: 0.0039215697906911373
+      channel_offsets: [0.0, 0.0, 0.0]
+    }
+  }
+
+  # DetectNet_v2 detector decoding. Keeps only "person" (class 0); bag/face are
+  # given an unreachable threshold so they are dropped, matching the embedded
+  # nvinfer config.
+  postprocess {
+    labelfile_path: "/opt/capstone/models/peoplenet_labels.txt"
+    detection {
+      num_detected_classes: 3
+      per_class_params {
+        key: 0
+        value { pre_threshold: 0.4 }
+      }
+      per_class_params {
+        key: 1
+        value { pre_threshold: 1.1 }
+      }
+      per_class_params {
+        key: 2
+        value { pre_threshold: 1.1 }
+      }
+      dbscan {
+        eps: 0.7
+        min_boxes: 1
+      }
+    }
+  }
+
+  extra {
+    copy_input_to_host_buffers: false
+  }
+}
+
+input_control {
+  process_mode: PROCESS_MODE_FULL_FRAME
+  interval: 0
+}

@@ -1,0 +1,16 @@
+# Generated output
+output/
+
+# Submission bundles (produced by scripts/package_submission.sh)
+capstone_submission_*.zip
+
+# Dataset (large, downloaded on demand)
+data/raw/
+data/MOT16.zip
+data/input.mp4
+
+# Model artifacts (large / GPU-specific, downloaded or built on demand)
+models/peoplenet/
+models/peoplenet.engine
+models/triton_repo/peoplenet/1/model.plan
+models/triton_repo/peoplenet/1/labels.txt

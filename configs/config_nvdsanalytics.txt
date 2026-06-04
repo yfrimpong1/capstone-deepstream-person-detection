@@ -1,0 +1,39 @@
+# =============================================================================
+# Step 5 / Step 9 — nvdsanalytics: the restricted-zone surveillance logic.
+#
+# This is what turns plain person detection into "is someone in the restricted
+# zone?". Loaded by the [nvds-analytics] group in deepstream_app_config.txt.
+#
+#   * roi-filtering : flags people whose box falls inside the restricted polygon
+#   * overcrowding  : raises an alert when too many people are inside the zone
+#
+# The polygon is given as x;y pairs in the config-width x config-height
+# coordinate space (matches the 1920x1080 input video). Edit the coordinates to
+# match the restricted area in your own footage.
+# =============================================================================
+
+[property]
+enable=1
+config-width=1920
+config-height=1080
+# osd-mode=2 -> draw the ROI polygon and analytics text on the output video.
+osd-mode=2
+display-font-size=14
+
+# ---- Restricted zone: ROI filtering (stream 0) ------------------------------
+# Polygon "RZ" (Restricted Zone). Any person inside it is reported in metadata
+# (obj_in_ROI) and the per-frame count is available as objInROIcnt.
+[roi-filtering-stream-0]
+enable=1
+roi-RZ=365;620;1700;620;1700;1040;365;1040
+inverse-roi=0
+class-id=-1
+
+# ---- Restricted zone: overcrowding alert (stream 0) -------------------------
+# Raises an overcrowding event when more than object-threshold people are
+# inside polygon "OC" at once. Same polygon as the restricted zone.
+[overcrowding-stream-0]
+enable=1
+roi-OC=365;620;1700;620;1700;1040;365;1040
+object-threshold=3
+class-id=-1

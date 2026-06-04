@@ -1,0 +1,58 @@
+%YAML:1.0
+# =============================================================================
+# Step 5 — NvDCF multi-object tracker configuration.
+#
+# Loaded by the [tracker] group in deepstream_app_config.txt via the unified
+# tracker library libnvds_nvmultiobjecttracker.so. NvDCF assigns a stable ID to
+# each detected person and keeps it consistent across frames, which is what
+# makes restricted-zone counting reliable.
+#
+# Values follow NVIDIA's "perf" preset — a good speed/accuracy balance on a T4.
+# =============================================================================
+
+BaseConfig:
+  minDetectorConfidence: 0.1894   # detections below this are ignored by tracker
+
+TargetManagement:
+  enableBboxUnClipping: 1
+  maxTargetsPerStream: 150        # plenty for a busy pedestrian scene
+  minIouDiff4NewTarget: 0.3618
+  minTrackerConfidence: 0.1513
+  probationAge: 2                 # frames before a track is "confirmed"
+  maxShadowTrackingAge: 30        # frames a lost track is kept alive
+  earlyTerminationAge: 1
+
+TrajectoryManagement:
+  useUniqueID: 0
+
+DataAssociator:
+  dataAssociatorType: 0
+  associationMatcherType: 1
+  checkClassMatch: 1
+  minMatchingScore4Overall: 0.0
+  minMatchingScore4SizeSimilarity: 0.6063
+  minMatchingScore4Iou: 0.0
+  minMatchingScore4VisualSimilarity: 0.7627
+  matchingScoreWeight4VisualSimilarity: 0.3137
+  matchingScoreWeight4SizeSimilarity: 0.5985
+  matchingScoreWeight4Iou: 0.2855
+  tentativeDetectorConfidence: 0.1024
+  minMatchingScore4TentativeIou: 0.2113
+
+StateEstimator:
+  stateEstimatorType: 1           # 1 = Kalman filter
+  processNoiseVar4Loc: 2.0
+  processNoiseVar4Size: 1.0
+  processNoiseVar4Vel: 0.1
+  measurementNoiseVar4Detector: 4.0
+  measurementNoiseVar4Tracker: 16.0
+
+VisualTracker:
+  visualTrackerType: 1            # 1 = NvDCF correlation-filter tracker
+  useColorNames: 1
+  useHog: 0
+  featureImgSizeLevel: 2
+  featureFocusOffsetFactor_y: -0.2
+  filterLr: 0.075
+  filterChannelWeightsLr: 0.1
+  gaussianSigma: 0.75

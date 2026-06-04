@@ -1,0 +1,3 @@
+# The TensorRT engine is placed here as model.plan by scripts/run_triton.sh
+# (it copies models/peoplenet.engine -> this directory). The engine is GPU- and
+# TensorRT-version-specific, so it is built on the EC2 instance, not committed.
